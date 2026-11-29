@@ -4,6 +4,7 @@
 -- Do NOT add CREATE DATABASE or USE lines; the server picks the database for you.
 
 
+
 -- ArkiboLumina - Records Archive Boxes
 -- Database tables and sample data
 
