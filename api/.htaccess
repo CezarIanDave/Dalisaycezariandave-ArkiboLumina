@@ -1,5 +1,4 @@
-# never serve local config or hidden files
-<FilesMatch "^(config\.local.*\.php|\..*)$">
-    Require all denied
-</FilesMatch>
 Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+</IfModule>
