@@ -161,13 +161,33 @@ INSERT INTO files
 (title, `year`, office, box_id, retention_period_id)
 VALUES
 ('Annual Administrative Report', 2020, 'Municipal Administration Office', 1, 1),
-('Municipal Financial Statement', 2021, 'Municipal Treasurer Office', 2, 2),
+('Municipal Financial Statemaent', 2021, 'Municipal Treasurer Office', 2, 2),
 ('Employee Records and Documents', 2022, 'Human Resource Office', 3, 3),
 ('Municipal Legal Agreements', 2023, 'Legal Office', 4, 4),
 ('Office Memorandum Records', 2024, 'Municipal Administration Office', 5, 1),
 ('Annual Budget Report', 2020, 'Municipal Treasurer Office', 2, 2);
 
+INSERT INTO users
+(name, username, password, role, office)
+VALUES
+(
+    'Juan Dela Cruz',
+    'juan',
+    'Juan@123',
+    'Office Staff',
+    'Municipal Treasury Office'
+);
 
+INSERT INTO users
+(name, username, password, role, office)
+VALUES
+(
+    'Maria Santos',
+    'maria',
+    'Maria@123',
+    'Office Staff',
+    'Municipal Administration Office'
+);
 -- ============================================
 -- END OF DATABASE
 -- ============================================
