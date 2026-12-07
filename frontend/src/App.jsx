@@ -502,6 +502,7 @@ export default function App() {
                 </span>
               </div>
 
+              {/* RECORDS OFFICER */}
               <div className="demo-account">
                 <div className="demo-account-icon admin-icon">
                   A
@@ -518,15 +519,33 @@ export default function App() {
                 </span>
               </div>
 
+              {/* MARIA SANTOS */}
               <div className="demo-account">
                 <div className="demo-account-icon staff-icon">
-                  S
+                  M
                 </div>
 
                 <div className="demo-account-info">
-                  <b>Office Staff</b>
+                  <b>Maria Santos</b>
                   <span>Username: maria</span>
                   <span>Password: Maria@123</span>
+                </div>
+
+                <span className="demo-role staff-role">
+                  STAFF
+                </span>
+              </div>
+
+              {/* JUAN DELA CRUZ */}
+              <div className="demo-account">
+                <div className="demo-account-icon staff-icon">
+                  J
+                </div>
+
+                <div className="demo-account-info">
+                  <b>Juan Dela Cruz</b>
+                  <span>Username: juan</span>
+                  <span>Password: Juan@123</span>
                 </div>
 
                 <span className="demo-role staff-role">
