@@ -1,5 +1,4 @@
-
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 
 const NAV = [
@@ -9,6 +8,12 @@ const NAV = [
   ['retention', 'Retention rules', '◷'],
   ['requests', 'Retrieval requests', '↗'],
 ];
+
+const OFFICE_OPTIONS = [
+  'Municipal Administration Office',
+  'Municipal Treasurer Office',
+];
+
 
 const blankFile = {
   title: '',
@@ -94,12 +99,16 @@ export default function App() {
   const [page, setPage] = useState('dashboard');
 
   const [files, setFiles] = useState([]);
+  const [searchResults, setSearchResults] = useState([]);
   const [boxes, setBoxes] = useState([]);
   const [rules, setRules] = useState([]);
   const [requests, setRequests] = useState([]);
 
   const [query, setQuery] = useState('');
   const [yearFilter, setYearFilter] = useState('');
+
+  // Refresh search results after adding or editing a file.
+  const [searchRefresh, setSearchRefresh] = useState(0);
 
   const [modal, setModal] = useState('');
   const [editing, setEditing] = useState(null);
@@ -179,6 +188,50 @@ export default function App() {
     loadData();
   }, [loadData]);
 
+  // SEARCH FILES THROUGH PHP API
+  useEffect(() => {
+    if (!user) {
+      setSearchResults([]);
+      return;
+    }
+
+    let active = true;
+
+    async function searchFiles() {
+      try {
+        const params = new URLSearchParams();
+
+        if (query.trim()) {
+          params.set('q', query.trim());
+        }
+
+        if (yearFilter) {
+          params.set('year', yearFilter);
+        }
+
+        const result = await api.get(
+          `files.php?${params.toString()}`
+        );
+
+        if (active) {
+          setSearchResults(result.data || []);
+        }
+      } catch (error) {
+        if (active) {
+          console.error('Search error:', error);
+          setSearchResults([]);
+          flash(error.message || 'Unable to search files.', 'error');
+        }
+      }
+    }
+
+    searchFiles();
+
+    return () => {
+      active = false;
+    };
+  }, [user, query, yearFilter, searchRefresh]);
+
   // LOGIN
   async function signIn(e) {
     e.preventDefault();
@@ -195,10 +248,12 @@ export default function App() {
       }
 
       setUser(result.user);
+
       setLogin({
         username: '',
         password: '',
       });
+
       setPage('dashboard');
 
       flash('Welcome back. You are signed in.');
@@ -221,32 +276,25 @@ export default function App() {
 
     setUser(null);
     setFiles([]);
+    setSearchResults([]);
     setBoxes([]);
     setRules([]);
     setRequests([]);
+    setQuery('');
+    setYearFilter('');
+    setSearchRefresh(0);
     setPage('dashboard');
   }
 
-  // SEARCH AND FILTER FILES
-  const filteredFiles = useMemo(() => {
-    return files.filter(f => {
-      const term = query.trim().toLowerCase();
+  // SEARCH RESULTS
+  const filteredFiles = searchResults;
 
-      const matches = !term || [
-        f.title,
-        f.office,
-        f.box_code,
-        f.shelf_location,
-        f.record_type,
-      ].some(value =>
-        String(value || '').toLowerCase().includes(term)
-      );
+  // NEWEST FILES FOR DASHBOARD
+  const recentFiles = [...files]
+    .sort((a, b) => Number(b.id) - Number(a.id))
+    .slice(0, 5);
 
-      return matches &&
-        (!yearFilter || String(f.year) === yearFilter);
-    });
-  }, [files, query, yearFilter]);
-
+  // RETENTION REVIEW
   const dueFiles = files.filter(f =>
     f.disposal_year &&
     Number(f.disposal_year) <= new Date().getFullYear()
@@ -334,6 +382,11 @@ export default function App() {
       );
 
       await loadData();
+
+      // Refresh search results after saving.
+      if (modal === 'file') {
+        setSearchRefresh(value => value + 1);
+      }
     } catch (error) {
       console.error('Save error:', error);
       flash(error.message || 'Unable to save record.', 'error');
@@ -363,6 +416,10 @@ export default function App() {
 
       flash('Record deleted successfully.');
       await loadData();
+
+      if (type === 'file') {
+        setSearchRefresh(value => value + 1);
+      }
     } catch (error) {
       console.error('Delete error:', error);
       flash(error.message || 'Unable to delete record.', 'error');
@@ -489,7 +546,6 @@ export default function App() {
               <span>→</span>
             </button>
 
-            {/* DEMO ACCOUNTS */}
             <div className="demo-accounts">
               <div className="demo-heading">
                 <div>
@@ -502,7 +558,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* RECORDS OFFICER */}
               <div className="demo-account">
                 <div className="demo-account-icon admin-icon">
                   A
@@ -519,7 +574,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* MARIA SANTOS */}
               <div className="demo-account">
                 <div className="demo-account-icon staff-icon">
                   M
@@ -536,7 +590,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* JUAN DELA CRUZ */}
               <div className="demo-account">
                 <div className="demo-account-icon staff-icon">
                   J
@@ -805,7 +858,7 @@ export default function App() {
               </div>
 
               <FileTable
-                rows={files.slice(0, 5)}
+                rows={recentFiles}
                 officer={isOfficer}
                 readOnly
                 onRequest={f => {
@@ -1080,16 +1133,30 @@ export default function App() {
               />
             </Field>
 
-            <Field label="Office / Department">
-              <input
+            <Field label="Assign to Office / Department">
+              <select
                 required
                 value={form.office || ''}
                 onChange={e => setForm({
                   ...form,
                   office: e.target.value,
                 })}
-                placeholder="e.g. Municipal Treasury Office"
-              />
+              >
+                <option value="">Choose an office</option>
+
+                {form.office &&
+                  !OFFICE_OPTIONS.includes(form.office) && (
+                    <option value={form.office}>
+                      {form.office}
+                    </option>
+                  )}
+
+                {OFFICE_OPTIONS.map(office => (
+                  <option key={office} value={office}>
+                    {office}
+                  </option>
+                ))}
+              </select>
             </Field>
 
             <Field label="Archive box">
