@@ -42,10 +42,19 @@ function Field({ label, children }) {
 function Modal({ title, onClose, children }) {
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <section className="modal" onMouseDown={e => e.stopPropagation()}>
+      <section
+        className="modal"
+        onMouseDown={e => e.stopPropagation()}
+      >
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose}>×</button>
+          <button
+            className="icon-btn"
+            onClick={onClose}
+            type="button"
+          >
+            ×
+          </button>
         </div>
         {children}
       </section>
@@ -75,6 +84,7 @@ function dateText(value) {
 
 export default function App() {
   const [user, setUser] = useState(null);
+
   const [login, setLogin] = useState({
     username: '',
     password: '',
@@ -137,7 +147,6 @@ export default function App() {
     setBusy(true);
 
     try {
-      // Correct PHP endpoint names
       const [fileResult, requestResult] = await Promise.all([
         api.get('files.php'),
         api.get('retrieval_requests.php'),
@@ -186,7 +195,10 @@ export default function App() {
       }
 
       setUser(result.user);
-      setLogin({ username: '', password: '' });
+      setLogin({
+        username: '',
+        password: '',
+      });
       setPage('dashboard');
 
       flash('Welcome back. You are signed in.');
@@ -440,10 +452,12 @@ export default function App() {
             <Field label="Username">
               <input
                 value={login.username}
-                onChange={e => setLogin({
-                  ...login,
-                  username: e.target.value,
-                })}
+                onChange={e =>
+                  setLogin({
+                    ...login,
+                    username: e.target.value,
+                  })
+                }
                 placeholder="Your username"
                 autoComplete="username"
                 required
@@ -454,10 +468,12 @@ export default function App() {
               <input
                 type="password"
                 value={login.password}
-                onChange={e => setLogin({
-                  ...login,
-                  password: e.target.value,
-                })}
+                onChange={e =>
+                  setLogin({
+                    ...login,
+                    password: e.target.value,
+                  })
+                }
                 placeholder="Your password"
                 autoComplete="current-password"
                 required
@@ -466,11 +482,58 @@ export default function App() {
 
             <button
               className="primary full"
+              type="submit"
               disabled={loginBusy}
             >
               {loginBusy ? 'Signing in…' : 'Sign in'}
               <span>→</span>
             </button>
+
+            {/* DEMO ACCOUNTS */}
+            <div className="demo-accounts">
+              <div className="demo-heading">
+                <div>
+                  <b>Demo Accounts</b>
+                  <p>Use these accounts for system testing.</p>
+                </div>
+
+                <span className="demo-label">
+                  TEST ACCESS
+                </span>
+              </div>
+
+              <div className="demo-account">
+                <div className="demo-account-icon admin-icon">
+                  A
+                </div>
+
+                <div className="demo-account-info">
+                  <b>Records Officer</b>
+                  <span>Username: admin</span>
+                  <span>Password: Admin@123</span>
+                </div>
+
+                <span className="demo-role admin-role">
+                  ADMIN
+                </span>
+              </div>
+
+              <div className="demo-account">
+                <div className="demo-account-icon staff-icon">
+                  S
+                </div>
+
+                <div className="demo-account-info">
+                  <b>Office Staff</b>
+                  <span>Username: maria</span>
+                  <span>Password: Maria@123</span>
+                </div>
+
+                <span className="demo-role staff-role">
+                  STAFF
+                </span>
+              </div>
+            </div>
 
             <p className="login-help">
               Need access? Please contact your Records Officer.
@@ -582,10 +645,12 @@ export default function App() {
           <div className={`alert ${notice.type}`}>
             {notice.text}
 
-            <button onClick={() => setNotice({
-              text: '',
-              type: '',
-            })}>
+            <button
+              onClick={() => setNotice({
+                text: '',
+                type: '',
+              })}
+            >
               ×
             </button>
           </div>
