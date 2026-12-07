@@ -1,5 +1,7 @@
 <?php
-require_once __DIR__ . '/_db.php';
+declare(strict_types=1);
+
+require_once __DIR__ . '/_rules.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     method_not_allowed(['GET']);
@@ -13,9 +15,7 @@ try {
         'message' => 'ArkiboLumina API is running',
         'database' => 'connected'
     ]);
-
 } catch (Throwable $e) {
-
     error_log((string)$e);
 
     json_response([

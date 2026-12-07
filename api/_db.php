@@ -1,74 +1,70 @@
 <?php
 declare(strict_types=1);
 
-// CORS SETTINGS
-header('Access-Control-Allow-Origin: http://localhost:5173');
-header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+function load_config(): array
+{
+    $serverConfig = __DIR__ . '/../../config.php';
+    $localConfig = __DIR__ . '/config.local.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(204);
+    if (is_file($serverConfig)) {
+        return require $serverConfig;
+    }
+
+    if (is_file($localConfig)) {
+        return require $localConfig;
+    }
+
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+
+    echo json_encode([
+        'error' => 'Database configuration is missing. Copy config.local.example.php to config.local.php.'
+    ]);
+
     exit;
 }
 
-// USE YOUR EXISTING DATABASE CONFIGURATION
-require_once __DIR__ . '/db.php';
+function db(): PDO
+{
+    static $pdo = null;
 
-// COMPATIBILITY: JSON INPUT
-function json_input(): array {
-    return json_in();
-}
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
 
-// COMPATIBILITY: JSON RESPONSE
-function json_response(
-    array $data,
-    int $status = 200
-): never {
-    json_out($data, $status);
-}
+    $config = load_config();
 
-// METHOD VALIDATION
-function method_not_allowed(array $allowed): never {
-    header('Allow: ' . implode(', ', $allowed));
-
-    json_response([
-        'error' => 'Method not allowed'
-    ], 405);
-}
-
-// VALIDATE URL ID
-function positive_id(string $key = 'id'): int {
-    $id = filter_input(
-        INPUT_GET,
-        $key,
-        FILTER_VALIDATE_INT
+    $pdo = new PDO(
+        "mysql:host={$config['db_host']};dbname={$config['db_name']};charset=utf8mb4",
+        $config['db_user'],
+        $config['db_pass'],
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false
+        ]
     );
 
-    if (!$id || $id < 1) {
-        json_response([
-            'error' => "A valid {$key} is required"
-        ], 400);
-    }
-
-    return $id;
+    return $pdo;
 }
 
-// HANDLE DATABASE ERRORS
-function handle_db_error(Throwable $e): never {
+function json_out(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
 
-    error_log((string)$e);
+    echo json_encode(
+        $data,
+        JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+    );
 
-    if (
-        $e instanceof PDOException &&
-        $e->getCode() === '23000'
-    ) {
-        json_response([
-            'error' => 'Record conflict or existing relationship'
-        ], 409);
-    }
+    exit;
+}
 
-    json_response([
-        'error' => 'Server error'
-    ], 500);
+function json_in(): array
+{
+    $raw = file_get_contents('php://input');
+    $data = json_decode($raw ?: '', true);
+
+    return is_array($data) ? $data : [];
 }

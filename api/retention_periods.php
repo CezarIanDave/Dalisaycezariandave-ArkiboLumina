@@ -1,22 +1,16 @@
 <?php
+declare(strict_types=1);
+
 require_once __DIR__ . '/_rules.php';
 
 try {
+    $method = $_SERVER['REQUEST_METHOD'];
 
     require_officer();
 
-    $method = $_SERVER['REQUEST_METHOD'];
-
-    // GET RETENTION PERIODS
     if ($method === 'GET') {
-
         $stmt = db()->query(
-            'SELECT
-                id,
-                record_type,
-                retention_years,
-                description,
-                created_at
+            'SELECT id, record_type, retention_years, description, created_at
              FROM retention_periods
              ORDER BY id DESC'
         );
@@ -26,13 +20,11 @@ try {
         ]);
     }
 
-    // ADD RETENTION PERIOD
     if ($method === 'POST') {
-
-        $b = json_input();
+        $body = json_input();
 
         $years = filter_var(
-            $b['retention_years'] ?? null,
+            $body['retention_years'] ?? null,
             FILTER_VALIDATE_INT
         );
 
@@ -44,26 +36,15 @@ try {
 
         $stmt = db()->prepare(
             'INSERT INTO retention_periods
-            (
-                record_type,
-                retention_years,
-                description
-            )
-            VALUES (?, ?, ?)'
+             (record_type, retention_years, description)
+             VALUES (?, ?, ?)'
         );
 
         $stmt->execute([
-
-            validate_text(
-                $b['record_type'] ?? null,
-                'record_type',
-                150
-            ),
-
+            validate_text($body['record_type'] ?? null, 'record_type', 150),
             $years,
-
-            isset($b['description'])
-                ? trim((string)$b['description'])
+            isset($body['description'])
+                ? trim((string)$body['description'])
                 : null
         ]);
 
@@ -73,15 +54,12 @@ try {
         ], 201);
     }
 
-    // UPDATE RETENTION PERIOD
     if ($method === 'PUT') {
-
         $id = positive_id();
-
-        $b = json_input();
+        $body = json_input();
 
         $years = filter_var(
-            $b['retention_years'] ?? null,
+            $body['retention_years'] ?? null,
             FILTER_VALIDATE_INT
         );
 
@@ -93,44 +71,29 @@ try {
 
         $stmt = db()->prepare(
             'UPDATE retention_periods
-             SET record_type = ?,
-                 retention_years = ?,
-                 description = ?
+             SET record_type = ?, retention_years = ?, description = ?
              WHERE id = ?'
         );
 
         $stmt->execute([
-
-            validate_text(
-                $b['record_type'] ?? null,
-                'record_type',
-                150
-            ),
-
+            validate_text($body['record_type'] ?? null, 'record_type', 150),
             $years,
-
-            isset($b['description'])
-                ? trim((string)$b['description'])
+            isset($body['description'])
+                ? trim((string)$body['description'])
                 : null,
-
             $id
         ]);
 
-        if (!$stmt->rowCount()) {
+        $check = db()->prepare(
+            'SELECT id FROM retention_periods WHERE id = ?'
+        );
 
-            $check = db()->prepare(
-                'SELECT id
-                 FROM retention_periods
-                 WHERE id = ?'
-            );
+        $check->execute([$id]);
 
-            $check->execute([$id]);
-
-            if (!$check->fetch()) {
-                json_response([
-                    'error' => 'Retention period not found'
-                ], 404);
-            }
+        if (!$check->fetch()) {
+            json_response([
+                'error' => 'Retention period not found'
+            ], 404);
         }
 
         json_response([
@@ -138,9 +101,7 @@ try {
         ]);
     }
 
-    // DELETE RETENTION PERIOD
     if ($method === 'DELETE') {
-
         $id = positive_id();
 
         $stmt = db()->prepare(
@@ -160,14 +121,7 @@ try {
         ]);
     }
 
-    method_not_allowed([
-        'GET',
-        'POST',
-        'PUT',
-        'DELETE'
-    ]);
-
+    method_not_allowed(['GET', 'POST', 'PUT', 'DELETE']);
 } catch (Throwable $e) {
-
     handle_db_error($e);
 }

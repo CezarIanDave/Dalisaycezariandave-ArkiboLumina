@@ -1,16 +1,10 @@
+CREATE DATABASE IF NOT EXISTS `304it_local`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 
--- ============================================
--- ARKIBOLUMINA
--- Records Archive Boxes Management System
--- Developer: Cezar Ian Dave Dalisay (BSIT-3B)
--- ============================================
+USE `304it_local`;
 
--- ============================================
--- 1. USERS TABLE
--- Stores authenticated users and their roles
--- ============================================
-
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     username VARCHAR(100) NOT NULL UNIQUE,
@@ -20,30 +14,16 @@ CREATE TABLE users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ============================================
--- 2. RETENTION PERIODS TABLE
--- Stores record retention rules
--- ============================================
-
-CREATE TABLE retention_periods (
+CREATE TABLE IF NOT EXISTS retention_periods (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    record_type VARCHAR(150) NOT NULL,
+    record_type VARCHAR(150) NOT NULL UNIQUE,
     retention_years INT NOT NULL,
     description TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    UNIQUE KEY unique_record_type (record_type),
     CHECK (retention_years >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ============================================
--- 3. BOXES TABLE
--- Stores archive box information
--- ============================================
-
-CREATE TABLE boxes (
+CREATE TABLE IF NOT EXISTS boxes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     box_code VARCHAR(100) NOT NULL UNIQUE,
     shelf_location VARCHAR(200) NOT NULL,
@@ -51,13 +31,7 @@ CREATE TABLE boxes (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ============================================
--- 4. FILES TABLE
--- Stores archived documents
--- ============================================
-
-CREATE TABLE files (
+CREATE TABLE IF NOT EXISTS files (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(200) NOT NULL,
     `year` INT NOT NULL,
@@ -73,27 +47,18 @@ CREATE TABLE files (
     INDEX idx_file_retention (retention_period_id),
 
     CONSTRAINT fk_files_box
-        FOREIGN KEY (box_id)
-        REFERENCES boxes(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT,
+        FOREIGN KEY (box_id) REFERENCES boxes(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
 
     CONSTRAINT fk_files_retention
         FOREIGN KEY (retention_period_id)
         REFERENCES retention_periods(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT,
+        ON UPDATE CASCADE ON DELETE RESTRICT,
 
     CHECK (`year` BETWEEN 1900 AND 9999)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ============================================
--- 5. RETRIEVAL REQUESTS TABLE
--- Allows Office Staff to request archived files
--- ============================================
-
-CREATE TABLE retrieval_requests (
+CREATE TABLE IF NOT EXISTS retrieval_requests (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     file_id INT NOT NULL,
@@ -114,26 +79,15 @@ CREATE TABLE retrieval_requests (
     INDEX idx_request_status (status),
 
     CONSTRAINT fk_requests_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT,
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
 
     CONSTRAINT fk_requests_file
-        FOREIGN KEY (file_id)
-        REFERENCES files(id)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
+        FOREIGN KEY (file_id) REFERENCES files(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-
--- ============================================
--- SAMPLE DATA
--- ============================================
-
--- RETENTION PERIODS
-
-INSERT INTO retention_periods
+INSERT IGNORE INTO retention_periods
 (record_type, retention_years, description)
 VALUES
 ('Administrative Records', 5, 'General administrative documents'),
@@ -142,10 +96,7 @@ VALUES
 ('Legal Records', 20, 'Legal documents and agreements'),
 ('Permanent Records', 0, 'Records designated for permanent preservation');
 
-
--- ARCHIVE BOXES
-
-INSERT INTO boxes
+INSERT IGNORE INTO boxes
 (box_code, shelf_location, description)
 VALUES
 ('BOX-2020-001', 'Shelf A - Rack 1', 'Administrative records for 2020'),
@@ -154,40 +105,84 @@ VALUES
 ('BOX-2023-001', 'Shelf B - Rack 2', 'Legal documents for 2023'),
 ('BOX-2024-001', 'Shelf C - Rack 1', 'Administrative records for 2024');
 
-
--- ARCHIVED FILES
+INSERT INTO files
+(title, `year`, office, box_id, retention_period_id)
+SELECT 'Annual Administrative Report', 2020,
+       'Municipal Administration Office', 1, 1
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Annual Administrative Report'
+);
 
 INSERT INTO files
 (title, `year`, office, box_id, retention_period_id)
-VALUES
-('Annual Administrative Report', 2020, 'Municipal Administration Office', 1, 1),
-('Municipal Financial Statemaent', 2021, 'Municipal Treasurer Office', 2, 2),
-('Employee Records and Documents', 2022, 'Human Resource Office', 3, 3),
-('Municipal Legal Agreements', 2023, 'Legal Office', 4, 4),
-('Office Memorandum Records', 2024, 'Municipal Administration Office', 5, 1),
-('Annual Budget Report', 2020, 'Municipal Treasurer Office', 2, 2);
+SELECT 'Municipal Financial Statement', 2021,
+       'Municipal Treasurer Office', 2, 2
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Municipal Financial Statement'
+);
+
+INSERT INTO files
+(title, `year`, office, box_id, retention_period_id)
+SELECT 'Employee Records and Documents', 2022,
+       'Human Resource Office', 3, 3
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Employee Records and Documents'
+);
+
+INSERT INTO files
+(title, `year`, office, box_id, retention_period_id)
+SELECT 'Municipal Legal Agreements', 2023,
+       'Legal Office', 4, 4
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Municipal Legal Agreements'
+);
+
+INSERT INTO files
+(title, `year`, office, box_id, retention_period_id)
+SELECT 'Office Memorandum Records', 2024,
+       'Municipal Administration Office', 5, 1
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Office Memorandum Records'
+);
+
+INSERT INTO files
+(title, `year`, office, box_id, retention_period_id)
+SELECT 'Annual Budget Report', 2020,
+       'Municipal Treasurer Office', 2, 2
+WHERE NOT EXISTS (
+    SELECT 1 FROM files WHERE title = 'Annual Budget Report'
+);
+-- ============================================
+-- DEMO USER ACCOUNTS
+-- Passwords are securely hashed using PHP password_hash()
+-- ============================================
 
 INSERT INTO users
 (name, username, password, role, office)
 VALUES
 (
-    'Juan Dela Cruz',
-    'juan',
-    'Juan@123',
-    'Office Staff',
-    'Municipal Treasury Office'
-);
-
-INSERT INTO users
-(name, username, password, role, office)
-VALUES
+    'Cezar Ian Dave Dalisay',
+    'admin',
+    '$2y$12$2YBBIHqC1Z78JCz8p27vr.rKRPUt64vYse0jlzIhGRo8XuN4AKJHK',
+    'Records Officer',
+    NULL
+),
 (
     'Maria Santos',
     'maria',
-    'Maria@123',
+    '$2y$12$IJr7P46zCDFPUtN7EUyGpOwJaTmQqrZy0ABQ4wUB.keNSpvtL8Hz2',
     'Office Staff',
     'Municipal Administration Office'
-);
--- ============================================
--- END OF DATABASE
--- ============================================
+),
+(
+    'Juan Dela Cruz',
+    'juan',
+    '$2y$12$AYjv.02c.GUGO6TIYOaXH.t58x3.4uswqhB/kIjl/1wi3WzAt7QOq',
+    'Office Staff',
+    'Municipal Treasurer Office'
+)
+ON DUPLICATE KEY UPDATE
+    name = VALUES(name),
+    password = VALUES(password),
+    role = VALUES(role),
+    office = VALUES(office);

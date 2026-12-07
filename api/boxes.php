@@ -1,19 +1,16 @@
 <?php
+declare(strict_types=1);
+
 require_once __DIR__ . '/_rules.php';
 
 try {
-
     $method = $_SERVER['REQUEST_METHOD'];
 
-    // RECORDS OFFICER ONLY
     require_officer();
 
-    // GET ALL BOXES
     if ($method === 'GET') {
-
         $stmt = db()->query(
-            'SELECT id, box_code, shelf_location,
-                    description, created_at
+            'SELECT id, box_code, shelf_location, description, created_at
              FROM boxes
              ORDER BY id DESC'
         );
@@ -23,10 +20,8 @@ try {
         ]);
     }
 
-    // ADD BOX
     if ($method === 'POST') {
-
-        $b = json_input();
+        $body = json_input();
 
         $stmt = db()->prepare(
             'INSERT INTO boxes
@@ -35,21 +30,10 @@ try {
         );
 
         $stmt->execute([
-
-            validate_text(
-                $b['box_code'] ?? null,
-                'box_code',
-                100
-            ),
-
-            validate_text(
-                $b['shelf_location'] ?? null,
-                'shelf_location',
-                200
-            ),
-
-            isset($b['description'])
-                ? trim((string)$b['description'])
+            validate_text($body['box_code'] ?? null, 'box_code', 100),
+            validate_text($body['shelf_location'] ?? null, 'shelf_location', 200),
+            isset($body['description'])
+                ? trim((string)$body['description'])
                 : null
         ]);
 
@@ -59,55 +43,32 @@ try {
         ], 201);
     }
 
-    // UPDATE BOX
     if ($method === 'PUT') {
-
         $id = positive_id();
-
-        $b = json_input();
+        $body = json_input();
 
         $stmt = db()->prepare(
             'UPDATE boxes
-             SET box_code = ?,
-                 shelf_location = ?,
-                 description = ?
+             SET box_code = ?, shelf_location = ?, description = ?
              WHERE id = ?'
         );
 
         $stmt->execute([
-
-            validate_text(
-                $b['box_code'] ?? null,
-                'box_code',
-                100
-            ),
-
-            validate_text(
-                $b['shelf_location'] ?? null,
-                'shelf_location',
-                200
-            ),
-
-            isset($b['description'])
-                ? trim((string)$b['description'])
+            validate_text($body['box_code'] ?? null, 'box_code', 100),
+            validate_text($body['shelf_location'] ?? null, 'shelf_location', 200),
+            isset($body['description'])
+                ? trim((string)$body['description'])
                 : null,
-
             $id
         ]);
 
-        if (!$stmt->rowCount()) {
+        $check = db()->prepare('SELECT id FROM boxes WHERE id = ?');
+        $check->execute([$id]);
 
-            $check = db()->prepare(
-                'SELECT id FROM boxes WHERE id = ?'
-            );
-
-            $check->execute([$id]);
-
-            if (!$check->fetch()) {
-                json_response([
-                    'error' => 'Box not found'
-                ], 404);
-            }
+        if (!$check->fetch()) {
+            json_response([
+                'error' => 'Box not found'
+            ], 404);
         }
 
         json_response([
@@ -115,15 +76,10 @@ try {
         ]);
     }
 
-    // DELETE BOX
     if ($method === 'DELETE') {
-
         $id = positive_id();
 
-        $stmt = db()->prepare(
-            'DELETE FROM boxes WHERE id = ?'
-        );
-
+        $stmt = db()->prepare('DELETE FROM boxes WHERE id = ?');
         $stmt->execute([$id]);
 
         if (!$stmt->rowCount()) {
@@ -137,14 +93,7 @@ try {
         ]);
     }
 
-    method_not_allowed([
-        'GET',
-        'POST',
-        'PUT',
-        'DELETE'
-    ]);
-
+    method_not_allowed(['GET', 'POST', 'PUT', 'DELETE']);
 } catch (Throwable $e) {
-
     handle_db_error($e);
 }

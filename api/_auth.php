@@ -3,34 +3,31 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/_db.php';
 
-// SESSION SETTINGS
 $isHttps = !empty($_SERVER['HTTPS']) &&
-           $_SERVER['HTTPS'] !== 'off';
+    $_SERVER['HTTPS'] !== 'off';
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-
     session_set_cookie_params([
         'httponly' => true,
         'secure' => $isHttps,
-        'samesite' => 'Lax'
+        'samesite' => 'Lax',
+        'path' => '/'
     ]);
 
     session_start();
 }
 
-// GET CURRENT USER
 function current_user(): ?array
 {
     return $_SESSION['user'] ?? null;
 }
 
-// REQUIRE LOGIN
 function require_login(): array
 {
     $user = current_user();
 
     if (!$user) {
-        json_response([
+        json_out([
             'error' => 'Authentication required'
         ], 401);
     }
@@ -38,13 +35,12 @@ function require_login(): array
     return $user;
 }
 
-// CHECK USER ROLE
 function require_role(string $role): array
 {
     $user = require_login();
 
     if (($user['role'] ?? '') !== $role) {
-        json_response([
+        json_out([
             'error' => 'You do not have permission to perform this action'
         ], 403);
     }
@@ -52,13 +48,11 @@ function require_role(string $role): array
     return $user;
 }
 
-// RECORDS OFFICER ONLY
 function require_officer(): array
 {
     return require_role('Records Officer');
 }
 
-// OFFICE STAFF ONLY
 function require_staff(): array
 {
     return require_role('Office Staff');
